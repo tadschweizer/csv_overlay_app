@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-ADV/PB Track Tester Analyzer (v4.0.0)  -  Streamlit UI
+ADV/PB Track Tester Analyzer (v4.0.1)  -  Streamlit UI
 
 Analysis logic lives in the `advpb` package; this file is UI only.
 Run:  streamlit run app.py
@@ -153,7 +153,13 @@ with t_plot:
     present = sorted({f.test_type for f in files})
     ttype = st.radio("Test type", present, horizontal=True)
     choices = [f for f in files if f.test_type == ttype]
-    sel = st.multiselect("Files", [f.name for f in choices], default=[f.name for f in choices],
+    file_names = tuple(f.name for f in choices)
+    selection_scope = (ttype, file_names)
+    if st.session_state.get("overlay_file_scope") != selection_scope or "ov_sel" not in st.session_state:
+        # Reset before rendering the picker; keep manual choices on ordinary reruns.
+        st.session_state["ov_sel"] = list(file_names)
+        st.session_state["overlay_file_scope"] = selection_scope
+    sel = st.multiselect("Files", file_names,
                          format_func=lambda n: labels.get(n, n), key="ov_sel")
     st.plotly_chart(plots.overlay([f for f in choices if f.name in sel], f"{ttype} Force vs Position"),
                     use_container_width=True)
