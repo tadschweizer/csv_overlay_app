@@ -64,3 +64,29 @@ def test_overlay_selects_only_active_group_and_resets_on_switch(monkeypatch):
     app.run()
     app.radio[0].set_value("SF").run()
     check("SF", [sf2])
+
+
+def test_static_friction_keeps_results_without_breakaway_bar(monkeypatch):
+    import advpb.export as export
+
+    upload = BytesIO(synthetic_sf().encode())
+    upload.name = "Synthetic ln 100 S#1 SF.csv"
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: [upload])
+    original_export = export.to_html
+    exported_titles = []
+
+    def record_export(tables, figs):
+        assert not tables["SF Breakaway"].empty
+        exported_titles.extend(fig.layout.title.text for fig in figs)
+        return original_export(tables, figs)
+
+    monkeypatch.setattr(export, "to_html", record_export)
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
+    assert not app.exception
+    sf_tab = next(tab for tab in app.tabs if tab.label == "Static Friction")
+    assert not sf_tab.dataframe[0].value.empty
+    assert not sf_tab.get("plotly_chart")
+    chart_titles = [json.loads(chart.proto.spec)["layout"]["title"]["text"] for chart in app.get("plotly_chart")]
+    assert "SF Force vs Position" in chart_titles
+    assert "SF Force vs Position" in exported_titles
+    assert not any("Breakaway" in (title or "") for title in exported_titles)

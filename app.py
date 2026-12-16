@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-ADV/PB Track Tester Analyzer (v4.0.1)  -  Streamlit UI
+ADV/PB Track Tester Analyzer (v4.0.2)  -  Streamlit UI
 
 Analysis logic lives in the `advpb` package; this file is UI only.
 Run:  streamlit run app.py
@@ -47,7 +47,6 @@ def cached_exports(payload: tuple):
     files, tables = cached_analyze(payload)
     labels = {f.name: f"ln {f.lot} S#{f.sample}" for f in files}
     figs = [
-        plots.sf_breakaway_bar(tables["SF Breakaway"]),
         plots.dur_trend(tables["DUR Per-Cycle"], labels),
         plots.overlay([f for f in files if f.test_type == "SF"], "SF Force vs Position"),
         plots.overlay([f for f in files if f.test_type == "LUB"], "LUB Force vs Position"),
@@ -132,8 +131,6 @@ with t_sum:
 with t_sf:
     sf = tables["SF Breakaway"]
     show(sf)
-    if not sf.empty:
-        st.plotly_chart(plots.sf_breakaway_bar(sf), use_container_width=True)
 
 with t_lub:
     show(tables["LUB"])

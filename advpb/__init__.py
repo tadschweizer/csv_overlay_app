@@ -1,2 +1,2 @@
 """ADV/PB (advance / pullback) track-tester analysis package."""
-__version__ = "4.0.1"
+__version__ = "4.0.2"

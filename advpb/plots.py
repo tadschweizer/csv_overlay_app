@@ -40,22 +40,6 @@ def overlay(files: list[TestFile], title="Force vs Position", max_points_per_run
     return fig
 
 
-def sf_breakaway_bar(sf: pd.DataFrame) -> go.Figure:
-    fig = go.Figure()
-    if sf.empty:
-        return fig
-    sf = sf.assign(Label="ln " + sf["Lot"].astype(str) + " S#" + sf["Sample"].astype(str))
-    for k, (ev, sub) in enumerate(sf.groupby("Event", sort=False)):
-        fig.add_trace(go.Bar(name=ev, x=sub["Label"], y=sub["|Breakaway Peak| (g)"],
-                             marker_color=color(k),
-                             customdata=sub[["Breakaway Peak (g)", "Peak - Steady (g)"]],
-                             hovertemplate="%{x}<br>Peak %{customdata[0]:.1f} g"
-                                           "<br>Peak-Steady %{customdata[1]:.1f} g<extra>" + ev + "</extra>"))
-    fig.update_layout(template="plotly_white", barmode="group", height=420,
-                      title="SF Breakaway Peak |Force| by Sample", yaxis_title="|Force| (g)")
-    return fig
-
-
 def dur_trend(cyc: pd.DataFrame, labels: dict[str, str] | None = None) -> go.Figure:
     fig = go.Figure()
     if cyc.empty:
