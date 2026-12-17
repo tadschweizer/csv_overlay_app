@@ -1,6 +1,8 @@
 """Plotly figures shared by the Streamlit app and the HTML report."""
 from __future__ import annotations
 
+from html import escape
+
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -40,19 +42,23 @@ def overlay(files: list[TestFile], title="Force vs Position", max_points_per_run
     return fig
 
 
-def dur_trend(cyc: pd.DataFrame, labels: dict[str, str] | None = None) -> go.Figure:
+def dur_trend(cyc: pd.DataFrame) -> go.Figure:
+    """Keep the uploaded filename in each trace, even when lot/sample IDs collide."""
     fig = go.Figure()
     if cyc.empty:
         return fig
     for i, (name, sub) in enumerate(cyc.groupby("File", sort=False)):
-        lab = (labels or {}).get(name, name)
+        lab = escape(name)
+        hover = "%{fullData.name}<br>Cycle %{x}<br>Force %{y:.2f} g<extra></extra>"
         sub = sub.sort_values("Cycle")
         fig.add_trace(go.Scatter(x=sub["Cycle"], y=sub["Max Push (g)"], mode="lines+markers",
-                                 name=f"{lab} push", line=dict(color=color(i))))
+                                 name=f"{lab} push", line=dict(color=color(i)),
+                                 hovertemplate=hover))
         fig.add_trace(go.Scatter(x=sub["Cycle"], y=sub["Max Pull (g)"], mode="lines+markers",
                                  name=f"{lab} pull", line=dict(color=color(i), dash="dot"),
-                                 marker=dict(symbol="diamond")))
+                                 marker=dict(symbol="diamond"), hovertemplate=hover))
     fig.add_hline(y=0, line_width=1, line_color="gray")
     fig.update_layout(template="plotly_white", height=480, title="DUR Max Push / Pull per Cycle",
-                      xaxis_title="Cycle", yaxis_title="Force (g)")
+                      xaxis_title="Cycle", yaxis_title="Force (g)",
+                      legend=dict(orientation="h", yanchor="top", y=-0.17))
     return fig

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-ADV/PB Track Tester Analyzer (v4.0.2)  -  Streamlit UI
+ADV/PB Track Tester Analyzer (v4.0.3)  -  Streamlit UI
 
 Analysis logic lives in the `advpb` package; this file is UI only.
 Run:  streamlit run app.py
@@ -45,9 +45,8 @@ def cached_analyze(payload: tuple):
 @st.cache_data(show_spinner="Building export files...")
 def cached_exports(payload: tuple):
     files, tables = cached_analyze(payload)
-    labels = {f.name: f"ln {f.lot} S#{f.sample}" for f in files}
     figs = [
-        plots.dur_trend(tables["DUR Per-Cycle"], labels),
+        plots.dur_trend(tables["DUR Per-Cycle"]),
         plots.overlay([f for f in files if f.test_type == "SF"], "SF Force vs Position"),
         plots.overlay([f for f in files if f.test_type == "LUB"], "LUB Force vs Position"),
     ]
@@ -140,9 +139,9 @@ with t_dur:
     show(tables["DUR First-Last"])
     cyc = tables["DUR Per-Cycle"]
     if not cyc.empty:
-        sel = st.multiselect("Files to plot", list(labels), default=[f for f in labels if f in set(cyc["File"])],
-                             format_func=lambda n: labels[n], key="dur_sel")
-        st.plotly_chart(plots.dur_trend(cyc[cyc["File"].isin(sel)], labels), use_container_width=True)
+        dur_names = cyc["File"].drop_duplicates().tolist()
+        sel = st.multiselect("Files to plot", dur_names, default=dur_names, key="dur_sel")
+        st.plotly_chart(plots.dur_trend(cyc[cyc["File"].isin(sel)]), use_container_width=True)
         with st.expander("Per-cycle table"):
             show(cyc)
 

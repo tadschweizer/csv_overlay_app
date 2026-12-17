@@ -90,3 +90,46 @@ def test_static_friction_keeps_results_without_breakaway_bar(monkeypatch):
     assert "SF Force vs Position" in chart_titles
     assert "SF Force vs Position" in exported_titles
     assert not any("Breakaway" in (title or "") for title in exported_titles)
+
+def test_durability_uses_unique_csv_filenames_in_picker_chart_and_report(monkeypatch):
+    import advpb.export as export
+
+    names = [
+        "Batch A water ln 100 S#1 DUR.csv",
+        "Batch A saline ln 100 S#1 DUR.csv",
+        "No lot recorded DUR.csv",
+    ]
+    uploads = []
+    for name, csv in [(n, synthetic_dur()) for n in names] + [("Unrelated SF.csv", synthetic_sf())]:
+        upload = BytesIO(csv.encode())
+        upload.name = name
+        uploads.append(upload)
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: uploads)
+
+    original_export = export.to_html
+    report_names = []
+
+    def record_export(tables, figs):
+        chart = next(fig for fig in figs if fig.layout.title.text == "DUR Max Push / Pull per Cycle")
+        report_names[:] = [trace.name for trace in chart.data]
+        return original_export(tables, figs)
+
+    monkeypatch.setattr(export, "to_html", record_export)
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
+
+    def chart_traces():
+        assert not app.exception
+        dur_tab = next(tab for tab in app.tabs if tab.label == "Durability")
+        chart = json.loads(dur_tab.get("plotly_chart")[0].proto.spec)
+        return chart["data"]
+
+    traces = chart_traces()
+    picker = next(widget for widget in app.multiselect if widget.label == "Files to plot")
+    assert picker.options == names
+    assert picker.value == names
+    expected = [f"{n} {direction}" for n in names for direction in ("push", "pull")]
+    assert report_names == [trace["name"] for trace in traces] == expected
+    assert all("%{fullData.name}" in trace["hovertemplate"] for trace in traces)
+
+    picker.set_value([names[1]]).run()
+    assert [trace["name"] for trace in chart_traces()] == expected[2:4]
